@@ -133,6 +133,7 @@ app.post('/api/ban', admin, (req, res) => {
   data.bans.push({ id: crypto.randomUUID(), ip: r.ip, cid: r.cid, until: Date.now() + hours * 3600e3 });
   save(); kick(); res.json({});
 });
+app.post('/api/delete-report', admin, (req, res) => { data.reports = data.reports.filter(r => r.id !== req.body.id); save(); res.json({}); });
 app.post('/api/unban', admin, (req, res) => { data.bans = data.bans.filter(b => b.id !== req.body.id); save(); res.json({}); });
 
 load().catch(console.error).finally(() => server.listen(process.env.PORT || 3000, () => console.log('Running')));
