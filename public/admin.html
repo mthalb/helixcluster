@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<main style="height:auto"><h2>Admin</h2>
+<form id="f"><input id="p" type="password" placeholder="Password"><button class="go">Open</button></form><div id="out"></div></main>
+<script>
+const $ = id => document.getElementById(id);
+const call = (url, body) => fetch(url, { method: body ? 'POST' : 'GET', headers: { 'x-pass': $('p').value, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+const el = (tag, text, parent) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
+async function show() {
+  const res = await call('/api/admin'); $('out').replaceChildren();
+  if (!res.ok) return el('p', 'Not allowed', $('out'));
+  const d = await res.json();
+  el('h3', 'Active bans (' + d.bans.length + ')', $('out'));
+  for (const b of d.bans) {
+    const c = el('div', b.ip + ', until ' + new Date(b.until).toLocaleString() + ' ', $('out')); c.className = 'card';
+    el('button', 'Unban', c).onclick = async () => { await call('/api/unban', { id: b.id }); show(); };
+  }
+  el('h3', 'Reports (' + d.reports.length + ')', $('out'));
+  for (const r of d.reports) {
+    const c = el('div', '', $('out')); c.className = 'card';
+    el('b', r.reason + ', ' + new Date(r.at).toLocaleString(), c); el('p', 'IP ' + r.ip, c);
+    for (const m of r.messages) el('div', m, c);
+    for (const [label, hours] of [['1 hour', 1], ['1 day', 24], ['7 days', 168], ['Forever', 876000]])
+      el('button', 'Ban ' + label, c).onclick = async () => { await call('/api/ban', { id: r.id, hours }); show(); };
+  }
+}
+$('f').onsubmit = e => { e.preventDefault(); show(); };
+</script></body></html>
