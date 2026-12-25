@@ -52,7 +52,7 @@ function kick() {
 }
 function report(by, target, reason) {
   if (!target || target === by) return;
-  data.reports.unshift({ id: crypto.randomUUID(), at: Date.now(), reason: String(reason).slice(0, 40),
+  data.reports.unshift({ id: crypto.randomUUID(), at: Date.now(), reason: String(reason).slice(0, 200),
     ip: target.data.ip, cid: target.data.cid, messages: [...target.data.recent] });
   data.reports = data.reports.slice(0, 200);
   const set = votes.get(target.data.ip) || new Set();
@@ -105,6 +105,17 @@ io.on('connection', s => {
   });
   s.on('block', () => { const p = s.data.partner; if (p) { blocks.add(pairKey(s, p)); leave(s); } });
   s.on('disconnect', () => { leave(s); online(); });
+});
+
+// banned people cannot open a socket, so unban requests come over HTTP
+app.post('/api/appeal', (req, res) => {
+  const ip = ipOf(req.headers, req.socket.remoteAddress), cid = String(req.body.cid || '').slice(0, 64);
+  const text = String(req.body.text || '').trim().slice(0, 300);
+  const ban = data.bans.find(b => b.until > Date.now() && (b.ip === ip || b.cid === cid));
+  if (!ban || !text) return res.sendStatus(400);
+  if (ban.appeal) return res.sendStatus(409);
+  ban.appeal = text;
+  save(); res.json({});
 });
 
 let fails = 0;
