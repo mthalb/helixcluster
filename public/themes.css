@@ -58,6 +58,14 @@ dialog::backdrop{background:#0008}
 #why input{border:1px solid var(--line);background:var(--panel)}
 :root[data-theme] #why .go{width:auto;height:auto;border-radius:14px;transform:none;padding:12px}
 textarea{font:inherit;width:100%;margin:12px 0;padding:12px;border-radius:12px;background:var(--panel);color:var(--text)}
-#home>.helix{align-self:center;margin:2px 0;font-size:.7rem;font-weight:700;color:var(--a);animation:helix 1s ease-in-out infinite}
-@keyframes helix{0%,60%,100%{transform:scale(1)}30%{transform:scale(1.25)}}
+#home>.helix{align-self:center;margin:2px 0;font-size:.7rem;font-weight:700;color:var(--a)}
 #home>.helix{width:100%;text-align:center;margin-top:24px}
+#home{overflow-x:hidden}
+@media(max-height:760px){
+  #home h1{margin-top:28px;font-size:3.2rem}
+  #home>p{margin:4px 0}
+  #home .peek{margin:8px 0}
+  #home .stack{margin-top:10px;gap:10px}
+  #home .stack button{padding:15px 30px}
+  #home>.helix{margin-top:12px}
+}
