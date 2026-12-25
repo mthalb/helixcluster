@@ -1,14 +1,18 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<title>Chirkut: chat with a stranger</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="en" data-theme="messenger"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Chirkut: chat with a stranger</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700&family=Hind+Siliguri:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head><body>
 <main id="home">
   <h1>Chirkut</h1><p>Little notes to people you don't know yet.</p>
-  <p><b id="on">0</b> online now</p>
+  <div class="peek" aria-hidden="true"><span>কেমন আছো?</span><span>Bhalo! Tumi?</span></div>
+  <p class="live"><i></i><span><b id="on">0</b> online now</span></p>
   <label><input type="checkbox" id="age"> I am 18 or older and will be kind</label>
   <div class="stack"><button class="go" id="one" disabled>Chat with a stranger</button><button class="alt" id="grp" disabled>Join group chat</button></div>
+  <select id="theme" aria-label="Look"><option value="messenger">Messenger style</option><option value="neon">Neon dark</option><option value="light">Clean light</option><option value="dark">Clean dark</option></select>
 </main>
 <main id="chat" hidden>
-  <header><button id="back">Back</button><b id="status"></b><button id="block">Block</button><button id="rep">Report</button></header>
+  <header><button id="back" aria-label="Back">←</button><b id="status"></b><button id="look" aria-label="Change look">🎨</button><button id="block">Block</button><button id="rep">Report</button></header>
   <div id="log" aria-live="polite"></div>
-  <form id="f"><button type="button" id="next">Next</button><input id="text" maxlength="400" placeholder="Type a message" autocomplete="off"><button class="go">Send</button></form>
+  <form id="f"><button type="button" id="next">Next</button><input id="text" maxlength="400" placeholder="Type a message" autocomplete="off"><button class="go" aria-label="Send">➤</button></form>
 </main>
-<script src="/socket.io/socket.io.js"></script><script src="app.js"></script></body></html>
+<script src="/socket.io/socket.io.js"></script><script src="app.js"></script><script src="theme.js"></script></body></html>
