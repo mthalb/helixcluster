@@ -47,7 +47,9 @@ async function show() {
   if (!d.reports.length) el('p', 'No reports yet.', out);
   for (const r of d.reports) {
     const c = el('div', '', out, 'card');
-    el('b', r.reason, c); el('div', when(r.at) + ', IP ' + r.ip, c, 'meta');
+    const head = el('div', '', c, 'ban'), info = el('div', '', head);
+    el('b', r.reason, info); el('div', when(r.at) + ', IP ' + r.ip, info, 'meta');
+    el('button', 'Delete', head).onclick = () => { if (confirm('Delete this report?')) act('/api/delete-report', { id: r.id }); };
     const m = el('div', '', c, 'msgs');
     for (const text of r.messages) el('div', text, m);
     if (!r.messages.length) el('div', 'No messages sent', m, 'meta');
