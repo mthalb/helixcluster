@@ -58,3 +58,5 @@ dialog::backdrop{background:#0008}
 #why input{border:1px solid var(--line);background:var(--panel)}
 :root[data-theme] #why .go{width:auto;height:auto;border-radius:14px;transform:none;padding:12px}
 textarea{font:inherit;width:100%;margin:12px 0;padding:12px;border-radius:12px;background:var(--panel);color:var(--text)}
+#home>.helix{align-self:center;margin:24px 0 0;font-weight:700;color:var(--a);animation:helix 1s ease-in-out infinite}
+@keyframes helix{0%,60%,100%{transform:scale(1)}30%{transform:scale(1.25)}}
