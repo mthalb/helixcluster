@@ -1,0 +1,35 @@
+:root[data-theme=messenger]{--bg:#efeae2;--panel:#fff;--line:#ddd6cc;--text:#111b21;--dim:#54656f;--a:#00806a;--on:#fff;--me:#d6f8cd;--onme:#111b21;--g:#25d36640}
+:root[data-theme=neon]{--bg:#080720;--panel:#14113a;--line:#3d3290;--text:#f5f3ff;--dim:#b7b0ee;--a:#35f0ff;--on:#04202a;--me:linear-gradient(135deg,#ff4fd8,#8b5cff);--onme:#fff;--g:#8b5cff66}
+:root[data-theme=light]{--bg:#f6f7fb;--panel:#fff;--line:#e2e5ee;--text:#141a2a;--dim:#5b6478;--a:#3457f1;--on:#fff;--me:linear-gradient(135deg,#3457f1,#6a4cf0);--onme:#fff;--g:#3457f130}
+:root[data-theme=dark]{--bg:#0e1016;--panel:#191d27;--line:#2c3240;--text:#eef1f8;--dim:#9fa8ba;--a:#8aabff;--on:#0b1533;--me:linear-gradient(135deg,#3457f1,#6a4cf0);--onme:#fff;--g:#3457f140}
+body{font-family:Sora,"Hind Siliguri",system-ui,sans-serif;background:radial-gradient(90% 55% at 50% 0,var(--g),transparent) fixed,var(--bg);color:var(--text)}
+main{max-width:560px;padding:18px}
+:is(button,input,select){border-color:var(--line);background:var(--panel);color:var(--text);border-radius:16px;transition:transform .12s,filter .12s}
+button:active{transform:scale(.96)}button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+p{color:var(--dim)}
+#home{justify-content:center;overflow-y:auto;justify-content:safe center}
+#home h1{font-size:clamp(3rem,17vw,4.6rem);margin:0;letter-spacing:-.06em;line-height:1}
+#home>p{margin:10px 0;font-size:1.05rem}
+.peek{display:grid;gap:8px;margin:18px 0}
+.peek span{justify-self:start;background:var(--panel);border:1px solid var(--line);padding:10px 15px;border-radius:6px 20px 20px 20px}
+.peek span+span{justify-self:end;background:var(--me);color:var(--onme);border-color:transparent;border-radius:20px 6px 20px 20px}
+.live{display:flex;align-items:center;gap:9px}.live i{width:9px;height:9px;border-radius:50%;background:#2fd67b;box-shadow:0 0 0 5px #2fd67b33}
+label{display:flex;gap:10px;align-items:center;margin-top:6px}label input{width:20px;height:20px;accent-color:var(--a)}
+.stack button{padding:17px;font-weight:700;border-radius:20px}
+:root[data-theme] .go{background:var(--a);border-color:var(--a);color:var(--on);box-shadow:0 8px 24px var(--g)}
+.alt{background:var(--panel);color:var(--text);font-weight:700}
+#theme{margin-top:14px;width:100%}
+header{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:8px}
+header button{padding:8px 10px;font-size:.82rem;border-radius:13px}
+header b{font-size:.95rem;min-width:0}
+#log{gap:6px;padding:16px 2px}
+.m{background:var(--panel);border-radius:6px 20px 20px 20px;padding:10px 15px;box-shadow:0 2px 8px #0000001a;animation:pop .18s ease-out}
+:root[data-theme] .me{background:var(--me);color:var(--onme);border-radius:20px 6px 20px 20px}
+.m small{color:var(--a)}
+.sys{background:var(--panel);padding:5px 13px;border-radius:99px;font-size:.78rem}
+form{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:6px}
+form button{border-radius:22px;padding:11px 14px}
+form input{border:0;background:transparent;padding:10px 6px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
