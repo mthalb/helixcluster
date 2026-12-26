@@ -12,7 +12,7 @@ async function load() {
   db = client.db('chirkut').collection('state');
   data = (await db.findOne({ _id: 'main' })) || data;
 }
-const save = () => db && db.replaceOne({ _id: 'main' }, { _id: 'main', bans: data.bans, reports: data.reports, seenIp: data.seenIp || [] }, { upsert: true }).catch(console.error);
+const save = () => db && db.replaceOne({ _id: 'main' }, { _id: 'main', bans: data.bans, reports: data.reports, seenIp: data.seenIp || [], feedback: data.feedback || [] }, { upsert: true }).catch(console.error);
 
 const ipOf = (h, fallback) => (h['x-forwarded-for'] || fallback || '').split(',')[0].trim();
 const isBanned = (ip, cid) => data.bans.some(b => b.until > Date.now() && (b.ip === ip || b.cid === cid));
@@ -89,16 +89,16 @@ io.on('connection', s => {
   });
   s.on('leave', () => leave(s));
   s.on('typing', () => s.data.partner?.emit('typing'));
-  s.on('msg', (text, ack) => {
+  s.on('msg', (text, quote, ack) => {
     if (typeof ack !== 'function') return;
-    const now = Date.now(), t = String(text).trim();
+    const now = Date.now(), t = String(text).trim(), q = String(quote || '').slice(0, 80);
     s.data.times = s.data.times.filter(x => now - x < 10000);
-    if (!t || t.length > 400 || s.data.times.length >= (s.data.room ? 5 : 10) || blockedText(t)) return ack(false);
+    if (!t || t.length > 400 || s.data.times.length >= (s.data.room ? 5 : 10) || blockedText(t) || blockedText(q)) return ack(false);
     if (!s.data.partner && !s.data.room) return ack(false);
     s.data.times.push(now);
-    s.data.recent = [...s.data.recent, t].slice(-10);
-    if (s.data.partner) s.data.partner.emit('msg', { text: censor(t) });
-    else s.to(s.data.room).emit('msg', { text: censor(t), nick: s.data.nick, from: s.id });
+    s.data.recent = [...s.data.recent, q ? `(reply to “${q}”) ${t}` : t].slice(-10);
+    if (s.data.partner) s.data.partner.emit('msg', { text: censor(t), quote: censor(q) });
+    else s.to(s.data.room).emit('msg', { text: censor(t), quote: censor(q), nick: s.data.nick, from: s.id });
     ack(true, censor(t));
   });
   s.on('report', (reason, id) => {
@@ -122,6 +122,17 @@ app.post('/api/appeal', (req, res) => {
   save(); res.json({});
 });
 
+const lastFeedback = new Map();
+app.post('/api/feedback', (req, res) => {
+  const ip = ipOf(req.headers, req.socket.remoteAddress), text = String(req.body.text || '').trim().slice(0, 300);
+  if (!text) return res.sendStatus(400);
+  if (Date.now() - (lastFeedback.get(ip) || 0) < 60e3) return res.sendStatus(429);
+  lastFeedback.set(ip, Date.now());
+  data.feedback = [{ id: crypto.randomUUID(), at: Date.now(), text }, ...(data.feedback || [])].slice(0, 200);
+  save(); res.json({});
+});
+app.post('/api/delete-feedback', admin, (req, res) => { data.feedback = (data.feedback || []).filter(f => f.id !== req.body.id); save(); res.json({}); });
+
 let fails = 0;
 setInterval(() => (fails = 0), 600e3);
 function admin(req, res, next) {
@@ -130,7 +141,7 @@ function admin(req, res, next) {
   if (fails >= 10 || !pass || !crypto.timingSafeEqual(hash(req.get('x-pass')), hash(pass))) { fails++; return res.sendStatus(401); }
   next();
 }
-app.get('/api/admin', admin, (req, res) => res.json({ visitors: (data.seenIp || []).length, reports: data.reports, bans: data.bans.filter(b => b.until > Date.now()) }));
+app.get('/api/admin', admin, (req, res) => res.json({ feedback: data.feedback || [], visitors: (data.seenIp || []).length, reports: data.reports, bans: data.bans.filter(b => b.until > Date.now()) }));
 app.post('/api/ban', admin, (req, res) => {
   const r = data.reports.find(x => x.id === req.body.id), hours = Number(req.body.hours);
   if (!r || !(hours > 0)) return res.sendStatus(400);

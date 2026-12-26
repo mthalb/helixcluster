@@ -35,6 +35,13 @@ async function show() {
   for (const [n, label] of [[d.visitors, 'All-time visitors'], [d.reports.length, 'Reports'], [d.bans.length, 'Active bans']]) {
     const s = el('div', label, stats); s.prepend(Object.assign(document.createElement('b'), { textContent: n }));
   }
+  el('h2', 'Feedback', out);
+  if (!d.feedback.length) el('p', 'No feedback yet.', out);
+  for (const f of d.feedback) {
+    const c = el('div', '', out, 'card ban'), info = el('div', '', c);
+    el('div', f.text, info); el('div', when(f.at), info, 'meta');
+    el('button', 'Delete', c).onclick = () => act('/api/delete-feedback', { id: f.id });
+  }
   el('h2', 'Active bans', out);
   if (!d.bans.length) el('p', 'Nobody is banned.', out);
   for (const b of d.bans) {

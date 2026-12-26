@@ -8,11 +8,14 @@
   <div class="peek" aria-hidden="true"><span>কেমন আছো?</span><span>Bhalo! Tumi?</span></div>
   <p class="live"><i></i><span><b id="on">0</b> online now</span></p>
   <div class="stack"><button class="go" id="one">Chat with a stranger</button><button class="alt" id="grp">Join group chat</button></div>
+  <button id="fbOpen" type="button">Send feedback</button>
   <p class="helix">MADE BY HELIX</p>
 </main>
 <main id="chat" hidden>
   <header><button id="back" aria-label="Back">←</button><b id="status"></b><button id="block">Block</button><button id="rep">Report</button><button id="look" class="look" aria-label="Change look">🎨</button></header>
+  <div id="timer"></div>
   <div id="log" aria-live="polite"></div>
+  <div id="replying" hidden><span id="replyText"></span><button id="noReply" type="button" aria-label="Cancel reply">✕</button></div>
   <form id="f"><button type="button" id="next">Next</button><input id="text" maxlength="400" placeholder="Type a message" autocomplete="off"><button class="go" aria-label="Send">➤</button></form>
 </main>
 <dialog id="report"><form id="why" method="dialog">
@@ -21,4 +24,5 @@
   <input id="note" maxlength="150" placeholder="More details (optional)">
   <button class="go" value="send">Send report</button><button value="cancel" formnovalidate>Cancel</button>
 </form></dialog>
-<script src="/socket.io/socket.io.js"></script><script src="app.js"></script><script src="theme.js"></script></body></html>
+<dialog id="fb" class="sheet"><b>Your suggestion</b><textarea id="fbText" maxlength="300" placeholder="What should we add or fix?"></textarea><p id="fbNote" role="status"></p><button id="fbSend" class="go">Send</button><button id="fbClose">Close</button></dialog>
+<script src="/socket.io/socket.io.js"></script><script src="app.js"></script><script src="theme.js?v=2"></script></body></html>

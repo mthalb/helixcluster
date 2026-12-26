@@ -69,3 +69,9 @@ textarea{font:inherit;width:100%;margin:12px 0;padding:12px;border-radius:12px;b
   #home .stack button{padding:15px 30px}
   #home>.helix{margin-top:12px}
 }
+#timer{text-align:center;color:var(--dim);font-size:.8rem;padding-top:6px}
+.m{cursor:pointer}.m q{display:block;font-size:.8rem;opacity:.7;border-left:3px solid currentColor;padding-left:8px;margin-bottom:4px}
+#replying{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;padding:4px 8px}
+#replying span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#replying button{padding:4px 10px}
+#fbOpen{align-self:center;margin-top:14px;padding:8px 14px;font-size:.85rem}
