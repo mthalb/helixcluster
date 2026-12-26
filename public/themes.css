@@ -50,8 +50,8 @@ header,#chat form{border:2px solid var(--text);border-radius:8px 24px}
 .m,.peek span,.peek span+span{border-radius:3px;transform:rotate(-1deg);box-shadow:3px 4px 0 #0003}
 :root[data-theme] .me,.peek span+span{border-radius:3px;transform:rotate(1deg)}
 #home{position:relative}
-#home #theme{position:absolute;top:14px;right:18px;width:auto;margin:0;padding:9px 13px}
-#home h1{margin-top:56px}
+#home .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;margin-bottom:6px}
+#home .top #theme{width:auto;margin:0;padding:9px 13px}
 dialog{width:min(92vw,380px);border:2px solid var(--text);border-radius:8px 24px;background:var(--bg);color:var(--text)}
 dialog::backdrop{background:#0008}
 #why{display:grid;gap:10px;border:0;background:none;padding:0}
@@ -73,7 +73,7 @@ header .icon{width:20px;height:20px}
 .notify{animation:note-in .3s both}
 @keyframes note-in{from{opacity:0;translate:0 8px}}
 @media(max-height:760px){
-  #home h1{margin-top:28px;font-size:3.2rem}
+  #home h1{font-size:3.2rem}
   #home>p{margin:4px 0}
   #home .peek{margin:8px 0}
   #home .stack{margin-top:10px;gap:10px}
@@ -85,9 +85,8 @@ header .icon{width:20px;height:20px}
 #replying span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #replying button{padding:4px 10px}
 #fbOpen{align-self:center;margin-top:14px;padding:8px 14px;font-size:.85rem}
-#home>a{align-self:center;margin-top:10px;color:var(--a);font-size:.85rem}
-#home>#me{position:absolute;top:14px;left:18px;margin:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;text-decoration:none;background:var(--panel);border:2px solid var(--text);box-shadow:3px 3px 0 var(--text)}
-#home>#me:active{transform:translate(3px,3px);box-shadow:none}
+#home .top #me{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;margin:0;font-size:1.35rem;text-decoration:none;background:var(--panel);border:2px solid var(--text);box-shadow:3px 3px 0 var(--text)}
+#home .top #me:active{transform:translate(3px,3px);box-shadow:none}
 #home>.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;flex:none;margin:24px -18px -18px;padding:16px;border-top:1px solid var(--line);color:var(--dim);font-size:.72rem;letter-spacing:.08em}
 .foot a{color:var(--text);font-weight:700;text-decoration:none}
 .foot a:hover{color:var(--a)}
