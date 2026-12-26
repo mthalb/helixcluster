@@ -18,8 +18,8 @@ const api = async (url, { body, token, pass } = {}) => {
   const data = await res.json().catch(() => null);
   return { status: res.status, data, headers: res.headers };
 };
-const connect = cid => new Promise((resolve, reject) => {
-  const s = io(BASE, { auth: { cid }, reconnection: false, transports: ['websocket'] });
+const connect = (cid, token) => new Promise((resolve, reject) => {
+  const s = io(BASE, { auth: { cid, ...(token ? { token } : {}) }, reconnection: false, transports: ['websocket'] });
   s.on('connect', () => resolve(s));
   s.on('connect_error', e => reject(new Error(e.message)));
   setTimeout(() => reject(new Error('connect timeout')), 3000);
@@ -146,6 +146,53 @@ async function test() {
   C.emit('leave');
   const [leftText] = await cLeft;
   ok(/left$/.test(leftText), 'group leave notice', leftText);
+
+  // ---------- private chat between friends ----------
+  const E = await connect('cid-socket-eeee5', alice.data.token);
+  const F = await connect('cid-socket-ffff6', bob.data.token);
+  const guestDm = await new Promise(r => C.emit('dm', 'alice', r));
+  ok(!guestDm.ok && /friends/i.test(guestDm.error), 'guests cannot open private chats', JSON.stringify(guestDm));
+  const ravi = await api('/api/signup', { body: { name: 'ravi', pass: 'password123', cid: 'cid-ravi-000001' } });
+  const G = await connect('cid-socket-gggg7', ravi.data.token);
+  const notFriend = await new Promise(r => G.emit('dm', 'alice', r));
+  ok(!notFriend.ok && /friends/i.test(notFriend.error), 'private chat is friends only', JSON.stringify(notFriend));
+
+  const dm1 = await new Promise(r => E.emit('dm', 'bob', r));
+  ok(dm1.ok && dm1.with === 'bob' && dm1.me === 'alice' && Array.isArray(dm1.history), 'open private chat', JSON.stringify(dm1));
+  const ping = once(F, 'dm-ping');
+  const dmAck = await emit(E, 'dm-msg', 'secret hello', '');
+  ok(dmAck[0] === true && dmAck[1].text === 'secret hello' && dmAck[1].from === 'alice', 'send private message', JSON.stringify(dmAck));
+  const [pingPayload] = await ping;
+  ok(pingPayload.from === 'alice' && pingPayload.text === 'secret hello', 'friend gets private message ping', JSON.stringify(pingPayload));
+  const bobFriends1 = await api('/api/me', { token: bob.data.token });
+  ok(bobFriends1.data.friends.find(f => f.name === 'alice').unread === 1, 'unread count rises for friends', JSON.stringify(bobFriends1.data.friends));
+
+  const dm2 = await new Promise(r => F.emit('dm', 'alice', r));
+  ok(dm2.ok && dm2.history.length === 1 && dm2.history[0].text === 'secret hello', 'history loads when friend opens chat', JSON.stringify(dm2.history));
+  const bobFriends2 = await api('/api/me', { token: bob.data.token });
+  ok(bobFriends2.data.friends.find(f => f.name === 'alice').unread === 0, 'unread clears on open');
+
+  const live = once(F, 'dm-msg');
+  await emit(E, 'dm-msg', 'are you there?', '');
+  const [liveMsg] = await live;
+  ok(liveMsg.text === 'are you there?' && liveMsg.from === 'alice', 'private message delivered live', JSON.stringify(liveMsg));
+  const back = once(E, 'dm-msg');
+  await emit(F, 'dm-msg', 'yes, privately', '');
+  const [backMsg] = await back;
+  ok(backMsg.from === 'bob' && backMsg.text === 'yes, privately', 'friend can reply privately', JSON.stringify(backMsg));
+  const dmTyping = once(F, 'dm-typing');
+  E.emit('dm-typing');
+  ok((await dmTyping)[0] === 'alice', 'private typing indicator');
+  const blockedDm = await emit(E, 'dm-msg', 'call 01712345678', '');
+  ok(blockedDm[0] === false && blockedDm[1] === 'link', 'private chat still blocks phone numbers');
+
+  const leftNotice = once(E, 'dm-left');
+  F.emit('leave');
+  ok((await leftNotice)[0] === 'bob', 'private chat leave notice');
+  const dm3 = await new Promise(r => E.emit('dm', 'bob', r));
+  ok(dm3.history.length === 3 && dm3.history[2].from === 'bob', 'history keeps both sides', JSON.stringify(dm3.history));
+  E.emit('leave');
+  for (const s of [E, F, G]) s.disconnect();
 
   // ---------- admin ----------
   const noPass = await api('/api/admin');

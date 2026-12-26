@@ -1,10 +1,11 @@
-function showNotify(from) {
+function showNotify(from, opts) {
+  const o = opts || {};
   document.getElementById('chirkut-notify')?.remove();
   const a = document.createElement('a');
   a.id = 'chirkut-notify';
   a.className = 'notify';
-  a.href = 'friends.html';
-  a.textContent = from + ' wants to chat — open Friends';
+  a.href = o.href || ('/?dm=' + encodeURIComponent(from));
+  a.textContent = o.label || (from + ' wants to chat — tap to open');
   document.body.append(a);
   setTimeout(() => a.remove(), 10000);
   try {

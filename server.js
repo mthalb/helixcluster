@@ -40,7 +40,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ---------- saved state ----------
 let db = null;
-let data = { bans: [], reports: [], flagged: [], feedback: [], seenIp: [], users: Object.create(null) };
+let data = { bans: [], reports: [], flagged: [], feedback: [], seenIp: [], dms: {}, users: Object.create(null) };
 
 // expired bans stay around for a week so appeals can still be answered
 const BAN_HISTORY_MS = 7 * 864e5;
@@ -52,6 +52,15 @@ function pruneState() {
   data.feedback = (data.feedback || []).slice(0, 200);
   if (data.seenIp && data.seenIp.length > 20000) data.seenIp = data.seenIp.slice(-20000);
   if (!data.users || typeof data.users !== 'object') data.users = Object.create(null);
+  if (data.dms && typeof data.dms === 'object') {
+    for (const [key, box] of Object.entries(data.dms)) {
+      if (!box || !Array.isArray(box.messages)) { delete data.dms[key]; continue; }
+      box.messages = box.messages.slice(-50);
+      if (!box.unread || typeof box.unread !== 'object') box.unread = {};
+    }
+    const keys = Object.keys(data.dms);
+    for (const key of keys.slice(0, Math.max(0, keys.length - 500))) delete data.dms[key];
+  }
 }
 
 async function load() {
@@ -120,6 +129,19 @@ const blockedText = t =>
   /(https?:|www\.|\.(com|net|org|online|xyz|bd|me|io)\b)/i.test(t) ||
   /\d([\s\-.]*\d){6,}/.test(t.replace(/[০-৯]/g, d => d.charCodeAt(0) - 2534));
 
+// ---------- private chats between friends ----------
+const dmKey = (a, b) => [a, b].sort().join('|');
+const userOf = name => (data.users && Object.prototype.hasOwnProperty.call(data.users, name) ? data.users[name] : null);
+const areFriends = (a, b) => {
+  const u = userOf(a);
+  return !!u && Array.isArray(u.friends) && u.friends.includes(b);
+};
+const dmBox = key => {
+  data.dms = data.dms || {};
+  return data.dms[key] || (data.dms[key] = { messages: [], unread: {} });
+};
+const socketsOf = name => [...io.of('/').sockets.values()].filter(s => s.data.user === name);
+
 // ---------- live chat ----------
 const waiting = new Set();
 const blocks = new Set();
@@ -132,6 +154,12 @@ function leave(s) {
   waiting.delete(s);
   const p = s.data.partner;
   if (p) { s.data.partner = p.data.partner = null; p.emit('left'); }
+  const dm = s.data.dm;
+  if (dm) {
+    s.data.dm = null;
+    s.leave(dm.room);
+    s.to(dm.room).emit('dm-left', s.data.user);
+  }
   const r = s.data.room;
   if (!r) return;
   const nick = s.data.nick;
@@ -277,6 +305,53 @@ io.on('connection', s => {
     const p = s.data.partner;
     if (p) { blocks.add(pairKey(s, p)); leave(s); }
   });
+
+  s.on('dm', (name, ack) => {
+    if (typeof ack !== 'function') return;
+    const to = String(name || '').trim().toLowerCase();
+    if (!s.data.user || to === s.data.user || !/^[a-z0-9_]{3,16}$/.test(to) || !areFriends(s.data.user, to))
+      return ack({ error: 'You can only privately chat with friends.' });
+    leave(s);
+    const key = dmKey(s.data.user, to), room = 'dm:' + key, box = dmBox(key);
+    box.unread[s.data.user] = 0;
+    s.join(room);
+    s.data.dm = { with: to, room };
+    s.to(room).emit('dm-online', s.data.user);
+    save();
+    ack({
+      ok: true, me: s.data.user, with: to, online: socketsOf(to).length > 0,
+      history: box.messages.map(m => ({ ...m })),
+    });
+  });
+
+  s.on('dm-msg', (text, quote, ack) => {
+    if (typeof ack !== 'function') return;
+    const dm = s.data.dm;
+    const now = Date.now(), t = String(text ?? '').trim(), q = String(quote ?? '').slice(0, 80);
+    s.data.times = s.data.times.filter(x => now - x < 10000);
+    if (!t || t.length > 400) return ack(false, 'empty');
+    if (s.data.times.length >= 10) return ack(false, 'slow');
+    if (blockedText(t) || blockedText(q)) return ack(false, 'link');
+    if (!dm) return ack(false, 'ended');
+    s.data.times.push(now);
+    const clean = { from: s.data.user, text: censor(t), quote: censor(q), at: now };
+    if (censor(t) !== t.normalize('NFC')) {
+      data.flagged = [{ id: crypto.randomUUID(), at: now, ip: s.data.ip, cid: s.data.cid, user: s.data.user, text: t },
+        ...(data.flagged || [])].slice(0, 200);
+    }
+    s.data.recent = [...s.data.recent, q ? `(reply to “${q}”) ${t}` : t].slice(-10);
+    const box = dmBox(dmKey(s.data.user, dm.with));
+    box.messages = [...box.messages, clean].slice(-50);
+    const friendIsHere = socketsOf(dm.with).some(x => x.data.dm && x.data.dm.room === dm.room);
+    if (!friendIsHere) box.unread[dm.with] = Math.min(99, (box.unread[dm.with] || 0) + 1);
+    s.to(dm.room).emit('dm-msg', clean);
+    for (const x of socketsOf(dm.with))
+      if (!(x.data.dm && x.data.dm.room === dm.room)) x.emit('dm-ping', { from: s.data.user, text: clean.text.slice(0, 80) });
+    save();
+    ack(true, clean);
+  });
+
+  s.on('dm-typing', () => { if (s.data.dm) s.to(s.data.dm.room).emit('dm-typing', s.data.user); });
 
   s.on('disconnect', () => { leave(s); online(); });
 });

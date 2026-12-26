@@ -2,10 +2,12 @@ const $ = id => document.getElementById(id);
 let cid = localStorage.getItem('cid');
 if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('cid', cid); }
 
-const socket = io({ auth: { cid, token: localStorage.getItem('token') } });
-socket.on('notify', showNotify);
+const token = localStorage.getItem('token');
+const socket = io({ auth: { cid, token } });
+socket.on('notify', from => showNotify(from));
 
 let mode = null, groupCount = 0, replyTo = '', typingTimer, clock, lastTyping = 0;
+let dmWith = '', dmOnline = false, myName = null;
 
 // ---------- small ui helpers ----------
 let toastTimer;
@@ -45,8 +47,9 @@ function setReply(t) {
   $('replying').hidden = !t;
   $('replyText').textContent = t ? 'Replying to: ' + replyTo : '';
 }
+function dmStatus() { return dmWith + ' · ' + (dmOnline ? 'online' : 'offline'); }
 function statusText(t) {
-  $('status').textContent = t ?? (mode === 'group' ? 'Group, ' + groupCount + ' here' : 'Stranger');
+  $('status').textContent = t ?? (mode === 'dm' ? dmStatus() : mode === 'group' ? 'Group, ' + groupCount + ' here' : 'Stranger');
 }
 function showTyping(who) {
   $('status').textContent = (who || 'Stranger') + ' is typing…';
@@ -100,6 +103,7 @@ function open(m) {
   groupCount = 0;
   $('home').hidden = true;
   $('chat').hidden = false;
+  $('timer').hidden = false;
   $('log').replaceChildren();
   if ($('report').open) $('report').close();
   $('status').textContent = m === 'group' ? 'Joining the group…' : 'Finding someone…';
@@ -111,8 +115,43 @@ function open(m) {
   $('block').hidden = $('rep').hidden = true;
   $('block').disabled = $('rep').disabled = true;
   $('text').placeholder = m === 'group' ? 'Message the group' : 'Type a message';
+  if (location.search) history.replaceState(null, '', '/');
   socket.emit(m === 'group' ? 'group' : 'find');
 }
+
+function openDm(name) {
+  if (!token) { toast('Log in on the Friends page to chat privately with friends.'); return; }
+  socket.emit('dm', name, res => {
+    if (!res || res.error) {
+      toast((res && res.error) || 'Could not open that chat.');
+      if (mode === 'dm') home();
+      return;
+    }
+    mode = 'dm';
+    myName = res.me;
+    dmWith = res.with;
+    dmOnline = res.online;
+    groupCount = 0;
+    $('home').hidden = true;
+    $('chat').hidden = false;
+    $('log').replaceChildren();
+    if ($('report').open) $('report').close();
+    stopTimer();
+    $('timer').hidden = true;
+    setReply('');
+    $('next').hidden = $('block').hidden = $('rep').hidden = true;
+    $('block').disabled = $('rep').disabled = true;
+    $('status').textContent = dmStatus();
+    $('text').placeholder = 'Message ' + dmWith + ' privately';
+    const past = res.history || [];
+    for (const m of past) add(m.text, m.from === myName ? 'm me' : 'm', null, null, m.quote);
+    if (!past.length) add('This is a private chat with ' + dmWith + '. Only the two of you can see it.');
+    const url = '/?dm=' + encodeURIComponent(dmWith);
+    if (location.pathname + location.search !== url) history.replaceState(null, '', url);
+    $('log').scrollTop = $('log').scrollHeight;
+  });
+}
+
 function home() {
   if (!$('chat')) return; // banned screen has replaced the page
   stopTimer();
@@ -121,8 +160,11 @@ function home() {
   if (reportDialog && reportDialog.open) reportDialog.close();
   socket.emit('leave');
   mode = null;
+  dmWith = '';
+  dmOnline = false;
   $('chat').hidden = true;
   $('home').hidden = false;
+  if (location.search) history.replaceState(null, '', '/');
 }
 
 // ---------- actions ----------
@@ -156,10 +198,15 @@ function send() {
   const t = $('text').value.trim();
   if (!t) return;
   const q = replyTo;
-  socket.emit('msg', t, q, (ok, info) => {
-    if (ok) { add(info, 'm me', null, null, q); $('text').value = ''; setReply(''); }
-    else toast(SEND_ERRORS[info] || 'Message not sent.');
-  });
+  const done = (ok, info) => {
+    if (ok) {
+      add(typeof info === 'string' ? info : info.text, 'm me', null, null, q);
+      $('text').value = '';
+      setReply('');
+    } else toast(SEND_ERRORS[info] || 'Message not sent.');
+  };
+  if (mode === 'dm') socket.emit('dm-msg', t, q, done);
+  else socket.emit('msg', t, q, done);
 }
 $('f').onsubmit = e => { e.preventDefault(); send(); };
 $('text').addEventListener('keydown', e => {
@@ -171,7 +218,7 @@ $('text').addEventListener('keydown', e => {
 $('text').oninput = () => {
   if (Date.now() - lastTyping < 700) return;
   lastTyping = Date.now();
-  socket.emit('typing');
+  socket.emit(mode === 'dm' ? 'dm-typing' : 'typing');
 };
 
 // ---------- socket events ----------
@@ -205,6 +252,37 @@ socket.on('left', () => {
   $('block').disabled = true;
   stopTimer();
   add('Chat ended. Tap Next, or report them if something was wrong.');
+});
+
+socket.on('dm-msg', m => {
+  if (mode !== 'dm') return;
+  add(m.text, m.from === myName ? 'm me' : 'm', null, null, m.quote);
+  markUnread();
+});
+socket.on('dm-typing', name => { if (mode === 'dm' && name === dmWith) showTyping(name); });
+socket.on('dm-online', name => {
+  if (mode !== 'dm' || name !== dmWith) return;
+  dmOnline = true;
+  if (!$('status').textContent.endsWith('typing…')) statusText();
+});
+socket.on('dm-left', name => {
+  if (mode !== 'dm' || name !== dmWith) return;
+  const wasOnline = dmOnline;
+  dmOnline = false;
+  statusText();
+  if (wasOnline) add(name + ' left. New messages will wait for them.', 'sys');
+});
+socket.on('dm-ping', m => {
+  if (mode === 'dm' && m.from === dmWith) return;
+  showNotify(m.from, { label: m.from + ': ' + m.text, href: '/?dm=' + encodeURIComponent(m.from) });
+});
+
+let pendingDm = new URLSearchParams(location.search).get('dm');
+socket.on('connect', () => {
+  if (!pendingDm) return;
+  const name = pendingDm;
+  pendingDm = null;
+  openDm(name);
 });
 
 const banned = () => {
@@ -252,7 +330,7 @@ socket.on('disconnect', () => {
 socket.io.on('reconnect', () => {
   if (!mode) return;
   toast('Back online. Rejoining…');
-  open(mode);
+  if (mode === 'dm') { if (dmWith) openDm(dmWith); } else open(mode);
 });
 
 // ---------- age gate ----------

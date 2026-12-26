@@ -26,6 +26,7 @@
   .card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;border-radius:18px}
   .card .name{flex:1 1 100%;display:flex;align-items:center;gap:8px;font-weight:700;overflow-wrap:anywhere}
   .card .name span{font-weight:400;color:var(--dim);font-size:.8rem}
+  .card .name span.unread{color:var(--a);font-weight:700}
   .card button{padding:8px 12px;font-size:.85rem;border-radius:12px}
   .danger{border-color:#d0483d;color:#d0483d}
   .note{font-size:.85rem;color:var(--dim);margin:0}
@@ -78,9 +79,14 @@ const input = (labelText, hint, type, autocomplete) => {
 let socket = null;
 if (token) {
   socket = io({ auth: { cid, token } });
-  socket.on('notify', showNotify);
+  socket.on('notify', from => showNotify(from));
   let wait;
   socket.on('friends', () => { clearTimeout(wait); wait = setTimeout(refresh, 400); });
+  socket.on('dm-ping', m => {
+    showNotify(m.from, { label: m.from + ': ' + m.text, href: '/?dm=' + encodeURIComponent(m.from) });
+    clearTimeout(wait);
+    wait = setTimeout(refresh, 400);
+  });
 }
 
 async function attempt(which) {
@@ -187,13 +193,15 @@ function render(d) {
     btn('Decline', c, () => act(n, 'remove', 'Request declined.'));
   }
 
-  if (!d.friends.length && !d.requests.length) el('p', 'No friends yet. Share your username so people can add you. You can also tap Notify on a friend to send a nudge once they are online.', out, 'note');
+  if (!d.friends.length && !d.requests.length) el('p', 'No friends yet. Share your username so people can add you. Once you are friends, tap Chat to talk privately.', out, 'note');
   for (const f of d.friends) {
     const c = el('div', '', out, 'card');
     const name = el('div', '', c, 'name');
     const dot = el('i', '', name, 'dot' + (f.online ? ' on' : '')); dot.setAttribute('aria-hidden', 'true');
     name.append(f.name);
-    el('span', f.online ? 'online' : 'offline', name);
+    const state = f.unread ? f.unread + ' new message' + (f.unread > 1 ? 's' : '') : f.online ? 'online' : 'offline';
+    el('span', state, name, f.unread ? 'unread' : '');
+    btn('Chat', c, () => { location.href = '/?dm=' + encodeURIComponent(f.name); }, 'go');
     btn('Notify', c, async () => { if (await api('notify', { name: f.name })) say('Notification sent to ' + f.name + '.'); });
     btn('Remove', c, () => act(f.name, 'remove', 'Removed ' + f.name + '.'));
     btn('Block', c, () => act(f.name, 'block', 'Blocked ' + f.name + '.'), 'danger');

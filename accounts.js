@@ -12,6 +12,11 @@ module.exports = ({ app, io, get, save, ipOf, isBanned, censor }) => {
   const find = n => (Object.prototype.hasOwnProperty.call(users(), n) ? users()[n] : null);
   const list = (u, field) => (Array.isArray(u[field]) ? u[field] : (u[field] = []));
   const drop = (arr, n) => arr.filter(x => x !== n);
+  const dmKey = (a, b) => [a, b].sort().join('|');
+  const unreadFrom = (me, n) => {
+    const dms = get().dms, box = dms && dms[dmKey(me, n)];
+    return (box && box.unread && box.unread[me]) || 0;
+  };
 
   const secret = () => get().secret || (get().secret = crypto.randomBytes(32).toString('hex'));
   const vapid = () => get().vapid || (get().vapid = webpush.generateVAPIDKeys());
@@ -90,7 +95,7 @@ module.exports = ({ app, io, get, save, ipOf, isBanned, censor }) => {
     res.json({
       name: req.me,
       requests: list(u, 'requests'),
-      friends: list(u, 'friends').map(n => ({ name: n, online: online(n).length > 0 })),
+      friends: list(u, 'friends').map(n => ({ name: n, online: online(n).length > 0, unread: unreadFrom(req.me, n) })),
       key: vapid().publicKey,
     });
   });
@@ -129,6 +134,7 @@ module.exports = ({ app, io, get, save, ipOf, isBanned, censor }) => {
       }
     }
     delete all[me];
+    if (get().dms) for (const key of Object.keys(get().dms)) if (key.split('|').includes(me)) delete get().dms[key];
     save();
     res.json({});
     // let affected friends refresh their lists right away
