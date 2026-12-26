@@ -76,3 +76,9 @@ textarea{font:inherit;width:100%;margin:12px 0;padding:12px;border-radius:12px;b
 #replying button{padding:4px 10px}
 #fbOpen{align-self:center;margin-top:14px;padding:8px 14px;font-size:.85rem}
 #home>a{align-self:center;margin-top:10px;color:var(--a);font-size:.85rem}
+#home>#me{position:absolute;top:14px;left:18px;margin:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;text-decoration:none;background:var(--panel);border:2px solid var(--text);box-shadow:3px 3px 0 var(--text)}
+#home>#me:active{transform:translate(3px,3px);box-shadow:none}
+#home>.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;flex:none;margin:24px -18px -18px;padding:16px;border-top:1px solid var(--line);color:var(--dim);font-size:.72rem;letter-spacing:.08em}
+.foot a{color:var(--text);font-weight:700;text-decoration:none}
+.foot a:hover{color:var(--a)}
+#home>.foot{margin-top:auto}
