@@ -7,7 +7,7 @@ main{max-width:760px;height:auto;display:block}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:1.8rem;margin:0}
 h2{font-size:1.1rem;margin:28px 0 8px;border-bottom:2px solid var(--a);padding-bottom:6px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
 .stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .stats b{display:block;font-size:2rem;color:var(--a)}
 .card{border:1px solid var(--line);border-left:5px solid var(--a)}
@@ -32,7 +32,7 @@ async function show() {
   const res = await call('/api/admin'), out = $('out'); out.replaceChildren();
   if (!res.ok) return el('p', 'Wrong password, or too many tries. Wait 10 minutes if it keeps failing.', out, 'error');
   const d = await res.json(), stats = el('div', '', out, 'stats');
-  for (const [n, label] of [[d.reports.length, 'Reports'], [d.bans.length, 'Active bans']]) {
+  for (const [n, label] of [[d.visitors, 'All-time visitors'], [d.reports.length, 'Reports'], [d.bans.length, 'Active bans']]) {
     const s = el('div', label, stats); s.prepend(Object.assign(document.createElement('b'), { textContent: n }));
   }
   el('h2', 'Active bans', out);
