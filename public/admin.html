@@ -1,5 +1,8 @@
 <!doctype html><html lang="en" data-theme="messenger"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Chirkut admin</title>
+<meta name="theme-color" content="#efeae2">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700&family=Hind+Siliguri:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css">
 <style>
@@ -7,34 +10,45 @@ main{max-width:760px;height:auto;display:block}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:1.8rem;margin:0}
 h2{font-size:1.1rem;margin:28px 0 8px;border-bottom:2px solid var(--a);padding-bottom:6px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
 .stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .stats b{display:block;font-size:2rem;color:var(--a)}
 .card{border:1px solid var(--line);border-left:5px solid var(--a)}
 .ban{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.meta{color:var(--dim);font-size:.85rem}
+.meta{color:var(--dim);font-size:.85rem;overflow-wrap:anywhere}
 .msgs{margin:10px 0;border-top:1px solid var(--line)}
-.msgs div{padding:6px 0;border-bottom:1px solid var(--line);white-space:pre-wrap}
+.msgs div{padding:6px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{padding:8px 12px;font-size:.85rem}
 .error{color:#d93b3b}
 .bar{height:8px;background:var(--a);border-radius:4px}.row2{display:grid;grid-template-columns:90px 1fr 40px;gap:8px;align-items:center;font-size:.85rem}textarea{width:100%;min-height:220px;font:inherit;padding:10px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:16px}
 .tabs button{position:relative;font-weight:700;padding:14px 6px}
 :root[data-theme] .tabs button[aria-pressed=true]{background:var(--a);color:var(--on)}
 .badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#e5342b;color:#fff;font-size:.75rem;line-height:22px;padding:0 6px}
+#f{display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:8px;margin-top:16px}
+#f input{flex:1;min-width:0}
+#f .go{white-space:nowrap}
 </style></head><body>
+<svg class="sprite" aria-hidden="true"><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.2-.9 2.2-2 0-.7-.4-1.2-.4-1.9 0-1 .8-1.8 1.9-1.8H18a3.5 3.5 0 0 0 3.5-3.6C21.2 6.7 17.1 3 12 3Z"/><circle cx="7.7" cy="11.3" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></symbol></svg>
 <main>
-<div class="top"><h1>Chirkut admin</h1><button class="look" type="button" aria-label="Change look">🎨</button></div>
-<form id="f"><input id="p" type="password" placeholder="Password" aria-label="Password"><button class="go">Open</button></form>
+<div class="top"><h1>Chirkut admin</h1><button class="look" type="button" aria-label="Change look"><svg class="icon"><use href="#i-palette"/></svg></button></div>
+<form id="f"><label class="sr-only" for="p">Admin password</label><input id="p" type="password" placeholder="Password" autocomplete="current-password"><button class="go">Open</button></form>
 <div id="out"></div></main>
 <script>
 const $ = id => document.getElementById(id);
 const call = (url, body) => fetch(url, { method: body ? 'POST' : 'GET', headers: { 'x-pass': $('p').value, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
-const el = (tag, text, parent, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; };
+const el = (tag, text, parent, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; if (parent) parent.append(e); return e; };
 const when = t => new Date(t).toLocaleString();
 const btn = (text, parent, fn) => { const b = el('button', text, parent); b.type = 'button'; b.onclick = fn; return b; };
-async function act(url, body) { const res = await call(url, body); if (!res.ok) return alert('That did not work'); show(); }
-let tab = 'overview', timer, seen = [];
+const who = x => (x.user ? '@' + x.user : 'Guest') + ' · IP ' + x.ip;
+async function act(url, body) {
+  try {
+    const res = await call(url, body);
+    if (!res.ok) return alert('That did not work. Your session may have expired.');
+  } catch { return alert('Network problem. Try again.'); }
+  show();
+}
+let tab = 'overview', timer = null, seen = [];
 try { seen = JSON.parse(localStorage.getItem('adminSeen')) || []; } catch {}
 
 function card(out, title, sub) {
@@ -42,6 +56,7 @@ function card(out, title, sub) {
 }
 function chart(out, title, rows) {
   el('h2', title, out);
+  if (!rows.length) return el('p', 'Nothing yet.', out);
   const max = Math.max(1, ...rows.map(r => r[1]));
   for (const [label, n] of rows) {
     const r = el('div', '', out, 'row2'); el('span', label, r);
@@ -57,34 +72,40 @@ function banButtons(c, id) {
 const views = {
   overview(d, out) {
     const stats = el('div', '', out, 'stats');
-    for (const [label, n] of [['Online now', d.online], ['All-time visitors', d.visitors], ['Open reports', d.reports.length], ['Active bans', d.bans.length]]) el('b', n, el('div', label, stats));
+    for (const [label, n] of [['Online now', d.online], ['All-time visitors', d.visitors], ['Open reports', d.reports.length], ['Active bans', d.bans.length], ['Unban requests', d.appeals.length]])
+      el('b', n, el('div', label, stats));
     const st = d.stats || { days: {}, hours: [], one: 0, group: 0 }, reasons = {};
     for (const r of d.reports) { const k = r.reason.split(':')[0]; reasons[k] = (reasons[k] || 0) + 1; }
-    chart(out, 'Visits per day', Object.entries(st.days).sort());
-    chart(out, 'Busiest hours (Bangladesh time)', st.hours.map((n, h) => [h + ':00', n]).filter(r => r[1]));
-    chart(out, 'Chats started', [['Stranger', st.one], ['Group', st.group]]);
+    chart(out, 'Visits per day', Object.entries(st.days || {}).sort());
+    chart(out, 'Busiest hours (Bangladesh time)', (st.hours || []).map((n, h) => [h + ':00', n]).filter(r => r[1]));
+    chart(out, 'Chats started', [['Stranger', st.one || 0], ['Group', st.group || 0]]);
     chart(out, 'Report reasons', Object.entries(reasons));
   },
   reports(d, out) {
     for (const r of d.reports) {
-      const c = card(out, r.reason, when(r.at) + ', IP ' + r.ip), m = el('div', '', c, 'msgs');
-      for (const text of r.messages) el('div', text, m);
+      const c = card(out, r.reason, when(r.at) + ' · ' + who(r)), m = el('div', '', c, 'msgs');
+      if (!r.messages || !r.messages.length) el('div', '(no messages captured)', m);
+      for (const text of r.messages || []) el('div', text, m);
       btn('Delete', banButtons(c, r.id), () => { if (confirm('Delete this report?')) act('/api/delete-report', { id: r.id }); });
     }
   },
   flagged(d, out) {
     for (const f of d.flagged) {
-      const c = card(out, f.text, when(f.at) + ', IP ' + f.ip);
+      const c = card(out, f.text, when(f.at) + ' · ' + who(f));
       btn('Dismiss', banButtons(c, f.id), () => act('/api/delete-flagged', { id: f.id }));
     }
   },
   bans(d, out) {
-    for (const b of d.bans) btn('Unban', card(out, b.ip, 'Until ' + when(b.until)), () => act('/api/unban', { id: b.id }));
+    for (const b of d.bans) {
+      const c = card(out, (b.user ? '@' + b.user : 'Guest') + ' · IP ' + b.ip, 'Banned until ' + when(b.until));
+      btn('Unban', c, () => act('/api/unban', { id: b.id }));
+    }
   },
   appeals(d, out) {
-    for (const b of d.bans.filter(b => b.appeal)) {
-      const c = card(out, b.appeal, b.ip + ', banned until ' + when(b.until));
-      btn('Unban', c, () => act('/api/unban', { id: b.id }));
+    for (const b of d.appeals) {
+      const over = b.until <= Date.now();
+      const c = card(out, b.appeal, who(b) + ' · ' + (over ? 'ban has already ended' : 'banned until ' + when(b.until)));
+      btn(over ? 'Dismiss' : 'Unban', c, () => act('/api/unban', { id: b.id }));
     }
   },
   feedback(d, out) {
@@ -93,6 +114,7 @@ const views = {
   words(d, out) {
     el('p', 'One word per line. These show as **** in chat.', out);
     const box = el('textarea', d.words.join('\n'), out);
+    box.setAttribute('aria-label', 'Filtered words');
     btn('Save words', out, () => act('/api/words', { words: box.value.split('\n') }));
   },
   health(d, out) {
@@ -100,13 +122,17 @@ const views = {
     card(out, 'Running for ' + Math.floor(d.uptime / 3600) + ' h ' + Math.floor(d.uptime % 3600 / 60) + ' min', 'Since the last restart');
   }
 };
-function signOut() { clearInterval(timer); $('p').value = ''; $('out').replaceChildren(); }
+function signOut() { clearInterval(timer); timer = null; $('p').value = ''; $('out').replaceChildren(); }
 async function show() {
-  const res = await call('/api/admin'), out = $('out');
-  if (!res.ok) { clearInterval(timer); out.replaceChildren(); return el('p', 'Wrong password, or too many tries. Wait 10 minutes if it keeps failing.', out, 'error'); }
-  const d = await res.json(); out.replaceChildren();
+  const out = $('out'), y = window.scrollY;
+  let res, d;
+  try { res = await call('/api/admin'); d = res.ok ? await res.json() : null; }
+  catch { res = null; }
+  if (!res) { clearInterval(timer); timer = null; out.replaceChildren(); return el('p', 'Network problem. Try again.', out, 'error'); }
+  if (!res.ok) { clearInterval(timer); timer = null; out.replaceChildren(); return el('p', 'Wrong password, or too many tries. Wait 10 minutes if it keeps failing.', out, 'error'); }
+  out.replaceChildren();
   const ids = list => list.map(x => x.id);
-  const keys = { reports: ids(d.reports), flagged: ids(d.flagged), bans: ids(d.bans), appeals: ids(d.bans.filter(b => b.appeal)).map(i => i + ':a'), feedback: ids(d.feedback) };
+  const keys = { reports: ids(d.reports), flagged: ids(d.flagged), bans: ids(d.bans), appeals: ids(d.appeals).map(i => i + ':a'), feedback: ids(d.feedback) };
   seen = [...new Set([...seen, ...(keys[tab] || [])])].slice(-2000);
   try { localStorage.setItem('adminSeen', JSON.stringify(seen)); } catch {}
   const top = el('div', '', out, 'actions');
@@ -121,6 +147,16 @@ async function show() {
   el('h2', tab[0].toUpperCase() + tab.slice(1), out);
   if (keys[tab] && !keys[tab].length) el('p', 'Nothing here yet.', out);
   views[tab](d, out);
+  window.scrollTo(0, y);
 }
-$('f').onsubmit = e => { e.preventDefault(); clearInterval(timer); timer = setInterval(() => tab !== 'words' && show(), 30000); show(); };
+$('f').onsubmit = e => {
+  e.preventDefault();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    if (tab === 'words') return;
+    if (document.activeElement?.closest?.('#out textarea, #out input, #out select')) return;
+    show();
+  }, 30000);
+  show();
+};
 </script><script src="theme.js"></script></body></html>

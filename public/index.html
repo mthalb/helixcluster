@@ -1,30 +1,70 @@
-<!doctype html><html lang="en" data-theme="messenger"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<!doctype html>
+<html lang="en" data-theme="messenger">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Chirkut: chat with a stranger</title>
+<meta name="description" content="Chirkut is a friendly anonymous chat. Talk one-to-one with a stranger or join a group room. No sign-up needed.">
+<meta name="theme-color" content="#efeae2">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700&family=Hind+Siliguri:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head><body>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.2 14.8c1.9.6 3 2.3 3.3 4.7"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.2-.9 2.2-2 0-.7-.4-1.2-.4-1.9 0-1 .8-1.8 1.9-1.8H18a3.5 3.5 0 0 0 3.5-3.6C21.2 6.7 17.1 3 12 3Z"/><circle cx="7.7" cy="11.3" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 11.5 20 4l-6.5 16-2.6-6.6L4 11.5Z"/><path d="m10.9 13.4 4.4-4.4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+
 <main id="home">
-  <a id="me" href="friends.html" aria-label="Friends and login" title="Friends">👥</a>
-  <button id="theme" class="look" type="button" aria-label="Change look">🎨</button>
-  <h1>Chirkut</h1><p>Little notes to people you don't know yet.</p>
-  <div class="peek" aria-hidden="true"><span>কেমন আছো?</span><span>Bhalo! Tumi?</span></div>
+  <a id="me" href="friends.html" aria-label="Friends and login" title="Friends"><svg class="icon"><use href="#i-users"/></svg></a>
+  <button id="theme" class="look" type="button" aria-label="Change look"><svg class="icon"><use href="#i-palette"/></svg></button>
+  <h1>Chirkut</h1>
+  <p>Little notes to people you don&apos;t know yet.</p>
+  <div class="peek" aria-hidden="true"><span lang="bn">কেমন আছো?</span><span>Bhalo! Tumi?</span></div>
   <p class="live"><i></i><span><b id="on">0</b> online now</span></p>
   <div class="stack"><button class="go" id="one">Chat with a stranger</button><button class="alt" id="grp">Join group chat</button></div>
   <button id="fbOpen" type="button">Send feedback</button>
   <footer class="foot"><span>Copyright 2026</span><span>Made by HELIX</span><a href="rules.html">Rules</a><a href="rules.html#privacy">Privacy Policy</a></footer>
 </main>
+
 <main id="chat" hidden>
-  <header><button id="back" aria-label="Back">←</button><b id="status"></b><button id="block">Block</button><button id="rep">Report</button><button id="look" class="look" aria-label="Change look">🎨</button></header>
-  <div id="timer"></div>
-  <div id="log" aria-live="polite"></div>
+  <header>
+    <button id="back" aria-label="Back to home"><svg class="icon"><use href="#i-back"/></svg></button>
+    <b id="status" role="status" aria-live="polite"></b>
+    <button id="block">Block</button>
+    <button id="rep">Report</button>
+    <button id="look" class="look" aria-label="Change look"><svg class="icon"><use href="#i-palette"/></svg></button>
+  </header>
+  <div id="timer" aria-hidden="true"></div>
+  <div id="log" role="log" aria-live="polite" aria-label="Chat messages"></div>
   <div id="replying" hidden><span id="replyText"></span><button id="noReply" type="button" aria-label="Cancel reply">✕</button></div>
-  <form id="f"><button type="button" id="next">Next</button><input id="text" maxlength="400" placeholder="Type a message" autocomplete="off"><button class="go" aria-label="Send">➤</button></form>
+  <form id="f">
+    <button type="button" id="next">Next</button>
+    <label class="sr-only" for="text">Message</label>
+    <input id="text" maxlength="400" placeholder="Type a message" autocomplete="off" enterkeyhint="send">
+    <button class="go" type="submit" aria-label="Send message"><svg class="icon"><use href="#i-send"/></svg></button>
+  </form>
 </main>
-<dialog id="report"><form id="why" method="dialog">
+
+<dialog id="report" aria-labelledby="whyTitle"><form id="why" method="dialog">
   <h2 id="whyTitle">Report</h2>
   <select id="reason" required aria-label="Reason"><option value="">Choose a reason</option><option>Sexual talk</option><option>Bullying or threats</option><option>Seems under 18</option><option>Spam or scam</option><option>Something else</option></select>
-  <input id="note" maxlength="150" placeholder="More details (optional)">
+  <input id="note" maxlength="150" placeholder="More details (optional)" aria-label="More details">
   <button class="go" value="send">Send report</button><button value="cancel" formnovalidate>Cancel</button>
 </form></dialog>
-<dialog id="fb" class="sheet"><b>Your suggestion</b><textarea id="fbText" maxlength="300" placeholder="What should we add or fix?"></textarea><p id="fbNote" role="status"></p><button id="fbSend" class="go">Send</button><button id="fbClose">Close</button></dialog>
-<dialog id="gate" class="sheet"><b>Adults only</b><p>Chirkut is for people aged 18 or older. Be kind. <a href="rules.html">Read the rules</a></p><button id="enter" class="go">I am 18 or older</button></dialog>
-<script src="/socket.io/socket.io.js"></script><script src="notify.js"></script><script src="app.js"></script><script src="theme.js?v=3"></script></body></html>
+
+<dialog id="fb" class="sheet" aria-labelledby="fbTitle"><b id="fbTitle">Your suggestion</b><textarea id="fbText" maxlength="300" placeholder="What should we add or fix?" aria-label="Your suggestion"></textarea><p id="fbNote" role="status"></p><button id="fbSend" class="go">Send</button><button id="fbClose">Close</button></dialog>
+
+<dialog id="gate" class="sheet" aria-labelledby="gateTitle"><b id="gateTitle">Adults only</b><p>Chirkut is for people aged 18 or older. Be kind. <a href="rules.html">Read the rules</a></p><button id="enter" class="go">I am 18 or older</button></dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/socket.io/socket.io.js"></script><script src="notify.js"></script><script src="app.js"></script><script src="theme.js?v=4"></script>
+</body></html>

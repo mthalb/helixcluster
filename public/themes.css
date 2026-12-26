@@ -28,9 +28,9 @@ header b{font-size:.95rem;min-width:0}
 :root[data-theme] .me{background:var(--me);color:var(--onme);border-radius:20px 6px 20px 20px}
 .m small{color:var(--a)}
 .sys{background:var(--panel);padding:5px 13px;border-radius:99px;font-size:.78rem}
-form{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:6px}
-form button{border-radius:22px;padding:11px 14px}
-form input{border:0;background:transparent;padding:10px 6px}
+#chat form{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:6px}
+#chat form button{border-radius:22px;padding:11px 14px}
+#chat form input{border:0;background:transparent;padding:10px 6px}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -42,11 +42,11 @@ form input{border:0;background:transparent;padding:10px 6px}
 .stack button::after{content:"";position:absolute;inset:7px 20px;border:2px dashed currentColor;opacity:.45;pointer-events:none}
 .stack .alt{background:var(--me);color:var(--onme)}
 .stack button:focus-visible{outline-offset:-5px}
-.look,header button,form #next{border:2px solid var(--text);border-radius:14px 4px;box-shadow:3px 3px 0 var(--text)}
-.look:active,header button:active,form #next:active{transform:translate(3px,3px);box-shadow:none}
-header,form{border:2px solid var(--text);border-radius:8px 24px}
-:root[data-theme] form .go{width:50px;height:50px;flex:none;padding:0;border-radius:50%;border:3px double var(--on);transform:rotate(-12deg)}
-:root[data-theme] form .go:active{transform:rotate(12deg) scale(.9)}
+.look,header button,#chat #next{border:2px solid var(--text);border-radius:14px 4px;box-shadow:3px 3px 0 var(--text)}
+.look:active,header button:active,#chat #next:active{transform:translate(3px,3px);box-shadow:none}
+header,#chat form{border:2px solid var(--text);border-radius:8px 24px}
+:root[data-theme] #chat form .go{display:grid;place-items:center;width:50px;height:50px;flex:none;padding:0;border-radius:50%;border:3px double var(--on);transform:rotate(-12deg)}
+:root[data-theme] #chat form .go:active{transform:rotate(12deg) scale(.9)}
 .m,.peek span,.peek span+span{border-radius:3px;transform:rotate(-1deg);box-shadow:3px 4px 0 #0003}
 :root[data-theme] .me,.peek span+span{border-radius:3px;transform:rotate(1deg)}
 #home{position:relative}
@@ -58,16 +58,26 @@ dialog::backdrop{background:#0008}
 #why input{border:1px solid var(--line);background:var(--panel)}
 :root[data-theme] #why .go{width:auto;height:auto;border-radius:14px;transform:none;padding:12px}
 textarea{font:inherit;width:100%;margin:12px 0;padding:12px;border-radius:12px;background:var(--panel);color:var(--text)}
-#home>.helix{align-self:center;margin:2px 0;font-size:.7rem;font-weight:700;color:var(--a)}
-#home>.helix{width:100%;text-align:center;margin-top:24px}
 #home{overflow-x:hidden}
+#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat #timer{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+#replying{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:6px}
+dialog h2{font-size:1.15rem;margin:0}
+dialog a{color:var(--a);font-weight:700}
+header .icon{width:20px;height:20px}
+:root[data-theme] #chat form .go .icon{width:22px;height:22px}
+.live i{animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 5px #2fd67b33}50%{box-shadow:0 0 0 10px #2fd67b12}}
+#home .peek span{animation:note-in .5s both}
+#home .peek span+span{animation-delay:.12s}
+.notify{animation:note-in .3s both}
+@keyframes note-in{from{opacity:0;translate:0 8px}}
 @media(max-height:760px){
   #home h1{margin-top:28px;font-size:3.2rem}
   #home>p{margin:4px 0}
   #home .peek{margin:8px 0}
   #home .stack{margin-top:10px;gap:10px}
   #home .stack button{padding:15px 30px}
-  #home>.helix{margin-top:12px}
 }
 #timer{text-align:center;color:var(--dim);font-size:.8rem;padding-top:6px}
 .m{cursor:pointer}.m q{display:block;font-size:.8rem;opacity:.7;border-left:3px solid currentColor;padding-left:8px;margin-bottom:4px}

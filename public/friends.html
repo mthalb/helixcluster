@@ -1,54 +1,224 @@
-<!doctype html><html lang="en" data-theme="messenger"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chirkut friends</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head><body>
-<main style="height:auto"><a href="/">← Back to chat</a><h2>Friends</h2>
-<div id="out"></div><p id="msg" role="status"></p></main>
-<script src="/socket.io/socket.io.js"></script><script src="notify.js"></script><script src="theme.js"></script><script>
-const $ = id => document.getElementById(id), say = t => ($('msg').textContent = t);
-let token = localStorage.getItem('token'), cid = localStorage.getItem('cid');
+<!doctype html>
+<html lang="en" data-theme="messenger">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chirkut friends</title>
+<meta name="description" content="Add friends on Chirkut, see who is online and get a nudge when they want to chat.">
+<meta name="theme-color" content="#efeae2">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700&family=Hind+Siliguri:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<style>
+  .friends-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .friends-head h1{font-size:2rem;margin:0}
+  .friends-head .look{padding:9px 12px;margin:0}
+  #out{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  #out form,#out .panel{display:flex;flex-direction:column;align-items:stretch;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px}
+  #out label{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:0;font-size:.8rem;font-weight:600;color:var(--dim)}
+  #out label input{width:100%;margin:0;font-weight:400}
+  .row2{display:flex;flex-wrap:wrap;gap:8px}
+  .row2>*{flex:1 1 auto}
+  .card{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;border-radius:18px}
+  .card .name{flex:1 1 100%;display:flex;align-items:center;gap:8px;font-weight:700;overflow-wrap:anywhere}
+  .card .name span{font-weight:400;color:var(--dim);font-size:.8rem}
+  .card button{padding:8px 12px;font-size:.85rem;border-radius:12px}
+  .danger{border-color:#d0483d;color:#d0483d}
+  .note{font-size:.85rem;color:var(--dim);margin:0}
+  #msg{min-height:1.3em;margin:12px 0 0}
+  .page footer{margin-top:24px;font-size:.78rem;color:var(--dim);display:flex;gap:14px}
+  .page footer a{color:var(--text);font-weight:700}
+</style>
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.2-.9 2.2-2 0-.7-.4-1.2-.4-1.9 0-1 .8-1.8 1.9-1.8H18a3.5 3.5 0 0 0 3.5-3.6C21.2 6.7 17.1 3 12 3Z"/><circle cx="7.7" cy="11.3" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+</svg>
+<main class="page">
+  <a class="back" href="/"><svg class="icon"><use href="#i-back"/></svg> Back to chat</a>
+  <div class="friends-head">
+    <h1>Friends</h1>
+    <button class="look" type="button" aria-label="Change look"><svg class="icon"><use href="#i-palette"/></svg></button>
+  </div>
+  <p class="note" id="sub" style="margin:8px 0 0">Checking your account…</p>
+  <div id="out"></div>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <footer><a href="rules.html">Rules</a><a href="rules.html#privacy">Privacy</a><a href="/">Home</a></footer>
+</main>
+<script src="/socket.io/socket.io.js"></script><script src="notify.js"></script><script src="theme.js"></script>
+<script>
+const $ = id => document.getElementById(id), say = t => { $('msg').textContent = t; };
+let token = localStorage.getItem('token'), cid = localStorage.getItem('cid'), draft = '';
 if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('cid', cid); }
+
 async function api(url, body) {
-  const res = await fetch('/api/' + url, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-token': token || '' }, body: body && JSON.stringify(body) });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok) say(d.error || 'Please log in again.');
-  return res.ok && d;
-}
-const el = (tag, text, parent) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
-const btn = (text, parent, fn) => { const b = el('button', text, parent); b.type = 'button'; b.onclick = fn; return b; };
-const input = (hint, type) => { const i = el('input', '', $('out')); i.placeholder = hint; i.type = type; return i; };
-async function friend(name, action) { if (await api('friend', { name, action })) { say(action === 'add' ? 'Request sent.' : 'Done.'); show(); } }
-async function phoneAlerts(key) {
   try {
+    const res = await fetch('/api/' + url, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json', 'x-token': token || '' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { say(d.error || 'Please log in again.'); return null; }
+    return d;
+  } catch { say('Network problem. Try again.'); return null; }
+}
+const el = (tag, text, parent, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (parent) parent.append(e); return e; };
+const btn = (text, parent, fn, cls) => { const b = el('button', text, parent, cls); b.type = 'button'; b.onclick = fn; return b; };
+const input = (labelText, hint, type, autocomplete) => {
+  const l = el('label', labelText), i = el('input', '', l); i.placeholder = hint; i.type = type || 'text'; if (autocomplete) i.autocomplete = autocomplete; return [l, i];
+};
+
+let socket = null;
+if (token) {
+  socket = io({ auth: { cid, token } });
+  socket.on('notify', showNotify);
+  let wait;
+  socket.on('friends', () => { clearTimeout(wait); wait = setTimeout(refresh, 400); });
+}
+
+async function attempt(which) {
+  say('');
+  const name = $('loginName'), pass = $('loginPass');
+  const r = await api(which, { name: name.value, pass: pass.value, cid });
+  if (r && r.token) { localStorage.setItem('token', r.token); token = r.token; location.reload(); }
+}
+
+async function act(name, action, done) {
+  say('');
+  const r = await api('friend', { name, action });
+  if (!r) return;
+  say(done);
+  if (action === 'add') draft = '';
+  refresh();
+}
+
+async function ownSubscription() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    return await reg?.pushManager.getSubscription() || null;
+  } catch { return null; }
+}
+
+async function toggleAlerts(key, button) {
+  const existing = await ownSubscription();
+  if (existing) {
+    if (await api('unsubscribe', { endpoint: existing.endpoint })) {
+      try { await existing.unsubscribe(); } catch {}
+      button.textContent = 'Turn on phone notifications';
+      say('Phone notifications are off for this device.');
+    }
+    return;
+  }
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('unsupported');
     if (await Notification.requestPermission() !== 'granted') return say('Permission was not given.');
     await navigator.serviceWorker.register('sw.js');
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-    if (await api('subscribe', { sub })) say('Notifications are on for this device.');
+    const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    if (await api('subscribe', { sub: fresh })) {
+      button.textContent = 'Turn off phone notifications';
+      say('Notifications are on for this device.');
+    }
   } catch { say('This browser cannot do that. On iPhone, add the site to your home screen first.'); }
 }
+
 async function logout() {
-  const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();
-  if (sub) { await api('unsubscribe', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
-  localStorage.removeItem('token'); location.reload();
+  const existing = await ownSubscription();
+  if (existing) {
+    await api('unsubscribe', { endpoint: existing.endpoint });
+    try { await existing.unsubscribe(); } catch {}
+  }
+  localStorage.removeItem('token'); token = null;
+  location.reload();
 }
-async function show() {
-  const d = token && await api('me'), out = $('out'); out.replaceChildren();
+
+async function deleteAccount() {
+  if (!confirm('Delete your account? Your username, friends and requests will be removed. This cannot be undone.')) return;
+  const r = await api('delete-account', {});
+  if (!r) return;
+  localStorage.removeItem('token'); token = null;
+  location.href = '/';
+}
+
+function render(d) {
+  const out = $('out');
+  out.replaceChildren();
   if (!d) {
-    el('p', 'Login is optional. You can still chat as a guest.', out);
-    const name = input('Username', 'text'), pass = input('Password (8 or more)', 'password');
-    for (const [label, url] of [['Log in', 'login'], ['Create account', 'signup']])
-      btn(label, out, async () => { const r = await api(url, { name: name.value, pass: pass.value, cid }); if (r) { localStorage.setItem('token', r.token); location.reload(); } });
+    $('sub').textContent = 'Login is optional. You can still chat as a guest.';
+    const form = el('form', '', out);
+    const [nameL, name] = input('Username', 'letters, numbers or _', 'text', 'username'); name.id = 'loginName'; name.required = true; name.minLength = 3; name.maxLength = 16; form.append(nameL);
+    const [passL, pass] = input('Password (8 or more)', '', 'password', 'current-password'); pass.id = 'loginPass'; pass.required = true; pass.minLength = 8; pass.maxLength = 72; form.append(passL);
+    const row = el('div', '', form, 'row2');
+    const login = btn('Log in', row, () => {}, 'go'); login.type = 'submit';
+    btn('Create account', row, () => attempt('signup'));
+    form.onsubmit = e => { e.preventDefault(); attempt('login'); };
     return;
   }
-  el('p', 'You are ' + d.name, out);
-  btn('Turn on phone notifications', out, () => phoneAlerts(d.key)); btn('Log out', out, logout);
-  const name = input('Friend’s username', 'text'); btn('Add friend', out, () => friend(name.value, 'add'));
-  for (const n of d.requests) { const c = el('div', n + ' wants to be your friend ', out); c.className = 'card'; btn('Accept', c, () => friend(n, 'accept')); btn('Decline', c, () => friend(n, 'remove')); }
-  for (const f of d.friends) {
-    const c = el('div', (f.online ? '🟢 ' : '⚪ ') + f.name + ' ', out); c.className = 'card';
-    btn('Notify', c, async () => { if (await api('notify', { name: f.name })) say('Notification sent.'); });
-    btn('Remove', c, () => friend(f.name, 'remove')); btn('Block', c, () => friend(f.name, 'block'));
+  $('sub').textContent = 'You are ' + d.name + '.';
+
+  const panel = el('div', '', out, 'panel');
+  const row = el('div', '', panel, 'row2');
+  const alerts = btn('Phone notifications', row, () => toggleAlerts(d.key, alerts));
+  ownSubscription().then(sub => { alerts.textContent = sub ? 'Turn off phone notifications' : 'Turn on phone notifications'; });
+  btn('Log out', row, logout);
+
+  const form = el('form', '', out);
+  const [label, friendInput] = input('Add a friend by username', 'their username', 'text', 'off');
+  friendInput.id = 'addFriend'; friendInput.maxLength = 16; friendInput.value = draft;
+  friendInput.oninput = () => { draft = friendInput.value; };
+  form.append(label);
+  const addRow = el('div', '', form, 'row2');
+  const addBtn = btn('Send request', addRow, () => {}, 'go'); addBtn.type = 'submit';
+  form.onsubmit = e => { e.preventDefault(); if (friendInput.value.trim()) act(friendInput.value, 'add', 'Request sent to ' + friendInput.value.trim() + '.'); };
+
+  for (const n of d.requests) {
+    const c = el('div', '', out, 'card');
+    const name = el('div', '', c, 'name');
+    name.append('Wants to be your friend: ');
+    el('b', n, name);
+    btn('Accept', c, () => act(n, 'accept', 'You and ' + n + ' are now friends.'), 'go');
+    btn('Decline', c, () => act(n, 'remove', 'Request declined.'));
   }
+
+  if (!d.friends.length && !d.requests.length) el('p', 'No friends yet. Share your username so people can add you. You can also tap Notify on a friend to send a nudge once they are online.', out, 'note');
+  for (const f of d.friends) {
+    const c = el('div', '', out, 'card');
+    const name = el('div', '', c, 'name');
+    const dot = el('i', '', name, 'dot' + (f.online ? ' on' : '')); dot.setAttribute('aria-hidden', 'true');
+    name.append(f.name);
+    el('span', f.online ? 'online' : 'offline', name);
+    btn('Notify', c, async () => { if (await api('notify', { name: f.name })) say('Notification sent to ' + f.name + '.'); });
+    btn('Remove', c, () => act(f.name, 'remove', 'Removed ' + f.name + '.'));
+    btn('Block', c, () => act(f.name, 'block', 'Blocked ' + f.name + '.'), 'danger');
+  }
+
+  const danger = el('div', '', out, 'row2');
+  btn('Delete my account', danger, deleteAccount, 'danger');
 }
-if (token) { const s = io({ auth: { cid, token } }); s.on('notify', showNotify); setInterval(() => { if (!document.activeElement?.matches('input')) show(); }, 30000); }
-show();
-</script></body></html>
+
+async function refresh() {
+  if (!token) return render(null);
+  let res;
+  try { res = await fetch('/api/me', { headers: { 'x-token': token } }); }
+  catch { say('Could not reach the server. Try again in a moment.'); return; }
+  if (res.status === 401) {
+    localStorage.removeItem('token'); token = null;
+    if (socket) socket.disconnect();
+    return render(null);
+  }
+  if (!res.ok) { say('Could not load your account. Try again in a moment.'); return; }
+  render(await res.json());
+}
+
+setInterval(() => { if (token && !document.activeElement?.matches('input, textarea, select')) refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) refresh(); });
+if (token) refresh(); else render(null);
+</script>
+</body></html>

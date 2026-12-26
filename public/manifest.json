@@ -1,1 +1,14 @@
-{"name":"Chirkut","start_url":"/","display":"standalone","background_color":"#efeae2"}
+{
+  "name": "Chirkut",
+  "short_name": "Chirkut",
+  "description": "Little notes to people you don't know yet. Chat with a stranger or join a group.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#efeae2",
+  "theme_color": "#efeae2",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

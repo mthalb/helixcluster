@@ -1,6 +1,19 @@
 function showNotify(from) {
-  const d = document.createElement('a'); d.href = 'friends.html'; d.textContent = '🔔 ' + from + ' wants to chat';
-  d.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;z-index:20;padding:14px;border-radius:14px;background:#111;color:#fff;text-align:center';
-  document.body.append(d); setTimeout(() => d.remove(), 8000);
-  try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch {}
+  document.getElementById('chirkut-notify')?.remove();
+  const a = document.createElement('a');
+  a.id = 'chirkut-notify';
+  a.className = 'notify';
+  a.href = 'friends.html';
+  a.textContent = from + ' wants to chat — open Friends';
+  document.body.append(a);
+  setTimeout(() => a.remove(), 10000);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    gain.gain.value = 0.04;
+    osc.frequency.value = 660;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch {}
 }
