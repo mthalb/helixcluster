@@ -95,5 +95,9 @@ const banned = () => {
   document.body.replaceChildren(main);
 };
 socket.on('banned', banned);
+socket.on('warn', () => add('Warning: people reported you. Be kind, or you will be banned.'));
+if (!localStorage.getItem('adult')) $('gate').showModal();
+$('gate').oncancel = e => e.preventDefault();
+$('enter').onclick = () => { localStorage.setItem('adult', '1'); $('gate').close(); };
 socket.on('connect_error', e => { if (e.message === 'banned') banned(); });
 socket.on('disconnect', () => { if (mode) { stopTimer(); $('status').textContent = 'Connection lost'; add('Tap Back and join again.'); } });

@@ -75,3 +75,4 @@ textarea{font:inherit;width:100%;margin:12px 0;padding:12px;border-radius:12px;b
 #replying span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #replying button{padding:4px 10px}
 #fbOpen{align-self:center;margin-top:14px;padding:8px 14px;font-size:.85rem}
+#home>a{align-self:center;margin-top:10px;color:var(--a);font-size:.85rem}

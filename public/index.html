@@ -9,6 +9,7 @@
   <p class="live"><i></i><span><b id="on">0</b> online now</span></p>
   <div class="stack"><button class="go" id="one">Chat with a stranger</button><button class="alt" id="grp">Join group chat</button></div>
   <button id="fbOpen" type="button">Send feedback</button>
+  <a href="rules.html">Rules and privacy</a>
   <p class="helix">MADE BY HELIX</p>
 </main>
 <main id="chat" hidden>
@@ -25,4 +26,5 @@
   <button class="go" value="send">Send report</button><button value="cancel" formnovalidate>Cancel</button>
 </form></dialog>
 <dialog id="fb" class="sheet"><b>Your suggestion</b><textarea id="fbText" maxlength="300" placeholder="What should we add or fix?"></textarea><p id="fbNote" role="status"></p><button id="fbSend" class="go">Send</button><button id="fbClose">Close</button></dialog>
-<script src="/socket.io/socket.io.js"></script><script src="app.js"></script><script src="theme.js?v=2"></script></body></html>
+<dialog id="gate" class="sheet"><b>Adults only</b><p>Chirkut is for people aged 18 or older. Be kind. <a href="rules.html">Read the rules</a></p><button id="enter" class="go">I am 18 or older</button></dialog>
+<script src="/socket.io/socket.io.js"></script><script src="app.js"></script><script src="theme.js?v=3"></script></body></html>
