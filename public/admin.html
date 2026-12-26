@@ -17,6 +17,10 @@ h2{font-size:1.1rem;margin:28px 0 8px;border-bottom:2px solid var(--a);padding-b
 .msgs div{padding:6px 0;border-bottom:1px solid var(--line);white-space:pre-wrap}
 .actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{padding:8px 12px;font-size:.85rem}
 .error{color:#d93b3b}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.tabs button{position:relative;font-weight:700;padding:14px 6px}
+:root[data-theme] .tabs button[aria-pressed=true]{background:var(--a);color:var(--on)}
+.badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#e5342b;color:#fff;font-size:.75rem;line-height:22px;padding:0 6px}
 </style></head><body>
 <main>
 <div class="top"><h1>Chirkut admin</h1><button class="look" type="button" aria-label="Change look">🎨</button></div>
@@ -28,28 +32,31 @@ const call = (url, body) => fetch(url, { method: body ? 'POST' : 'GET', headers:
 const el = (tag, text, parent, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; };
 const when = t => new Date(t).toLocaleString();
 async function act(url, body) { const res = await call(url, body); if (!res.ok) return alert('That did not work'); show(); }
+let tab = 'reports', timer;
+let seen = [];
+try { seen = JSON.parse(localStorage.getItem('adminSeen')) || []; } catch {}
 async function show() {
-  const res = await call('/api/admin'), out = $('out'); out.replaceChildren();
-  if (!res.ok) return el('p', 'Wrong password, or too many tries. Wait 10 minutes if it keeps failing.', out, 'error');
-  const d = await res.json(), stats = el('div', '', out, 'stats');
-  for (const [n, label] of [[d.visitors, 'All-time visitors'], [d.reports.length, 'Reports'], [d.bans.length, 'Active bans']]) {
-    const s = el('div', label, stats); s.prepend(Object.assign(document.createElement('b'), { textContent: n }));
+  const res = await call('/api/admin'), out = $('out');
+  if (!res.ok) { clearInterval(timer); out.replaceChildren(); return el('p', 'Wrong password, or too many tries. Wait 10 minutes if it keeps failing.', out, 'error'); }
+  const d = await res.json(); out.replaceChildren();
+  el('p', 'All-time visitors: ' + d.visitors, out);
+  const keys = {
+    reports: d.reports.map(r => r.id),
+    feedback: d.feedback.map(f => f.id),
+    bans: d.bans.map(b => b.id + (b.appeal ? ':appeal' : ''))
+  };
+  seen = [...new Set([...seen, ...keys[tab]])].slice(-1000);
+  try { localStorage.setItem('adminSeen', JSON.stringify(seen)); } catch {}
+  const tabs = el('div', '', out, 'tabs');
+  for (const [name, label] of [['reports', 'Reports'], ['feedback', 'Feedback'], ['bans', 'Bans']]) {
+    const b = el('button', label, tabs); b.type = 'button'; b.setAttribute('aria-pressed', name === tab);
+    const n = keys[name].filter(k => !seen.includes(k)).length;
+    if (n) el('span', n, b, 'badge');
+    b.onclick = () => { tab = name; show(); };
   }
-  el('h2', 'Feedback', out);
-  if (!d.feedback.length) el('p', 'No feedback yet.', out);
-  for (const f of d.feedback) {
-    const c = el('div', '', out, 'card ban'), info = el('div', '', c);
-    el('div', f.text, info); el('div', when(f.at), info, 'meta');
-    el('button', 'Delete', c).onclick = () => act('/api/delete-feedback', { id: f.id });
-  }
-  el('h2', 'Active bans', out);
-  if (!d.bans.length) el('p', 'Nobody is banned.', out);
-  for (const b of d.bans) {
-    const c = el('div', '', out, 'card ban'), info = el('div', '', c);
-    el('b', b.ip, info); el('div', 'Until ' + when(b.until), info, 'meta');
-    if (b.appeal) el('div', 'Unban request: ' + b.appeal, info);
-    el('button', 'Unban', c).onclick = () => act('/api/unban', { id: b.id });
-  }
+  ({ reports: showReports, feedback: showFeedback, bans: showBans })[tab](d, out);
+}
+function showReports(d, out) {
   el('h2', 'Reports, newest first', out);
   if (!d.reports.length) el('p', 'No reports yet.', out);
   for (const r of d.reports) {
@@ -65,5 +72,24 @@ async function show() {
       el('button', 'Ban ' + label, a).onclick = () => act('/api/ban', { id: r.id, hours });
   }
 }
-$('f').onsubmit = e => { e.preventDefault(); show(); };
+function showFeedback(d, out) {
+  el('h2', 'Feedback', out);
+  if (!d.feedback.length) el('p', 'No feedback yet.', out);
+  for (const f of d.feedback) {
+    const c = el('div', '', out, 'card ban'), info = el('div', '', c);
+    el('div', f.text, info); el('div', when(f.at), info, 'meta');
+    el('button', 'Delete', c).onclick = () => act('/api/delete-feedback', { id: f.id });
+  }
+}
+function showBans(d, out) {
+  el('h2', 'Active bans', out);
+  if (!d.bans.length) el('p', 'Nobody is banned.', out);
+  for (const b of d.bans) {
+    const c = el('div', '', out, 'card ban'), info = el('div', '', c);
+    el('b', b.ip, info); el('div', 'Until ' + when(b.until), info, 'meta');
+    if (b.appeal) el('div', 'Unban request: ' + b.appeal, info);
+    el('button', 'Unban', c).onclick = () => act('/api/unban', { id: b.id });
+  }
+}
+$('f').onsubmit = e => { e.preventDefault(); clearInterval(timer); timer = setInterval(show, 30000); show(); };
 </script><script src="theme.js"></script></body></html>
