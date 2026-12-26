@@ -1,7 +1,8 @@
 const $ = id => document.getElementById(id);
 let cid = localStorage.getItem('cid');
 if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('cid', cid); }
-const socket = io({ auth: { cid } });
+const socket = io({ auth: { cid, token: localStorage.getItem('token') } });
+socket.on('notify', showNotify);
 let mode = null, typingTimer;
 
 let onReason;

@@ -1,0 +1,54 @@
+<!doctype html><html lang="en" data-theme="messenger"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chirkut friends</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head><body>
+<main style="height:auto"><a href="/">← Back to chat</a><h2>Friends</h2>
+<div id="out"></div><p id="msg" role="status"></p></main>
+<script src="/socket.io/socket.io.js"></script><script src="notify.js"></script><script src="theme.js"></script><script>
+const $ = id => document.getElementById(id), say = t => ($('msg').textContent = t);
+let token = localStorage.getItem('token'), cid = localStorage.getItem('cid');
+if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('cid', cid); }
+async function api(url, body) {
+  const res = await fetch('/api/' + url, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-token': token || '' }, body: body && JSON.stringify(body) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) say(d.error || 'Please log in again.');
+  return res.ok && d;
+}
+const el = (tag, text, parent) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
+const btn = (text, parent, fn) => { const b = el('button', text, parent); b.type = 'button'; b.onclick = fn; return b; };
+const input = (hint, type) => { const i = el('input', '', $('out')); i.placeholder = hint; i.type = type; return i; };
+async function friend(name, action) { if (await api('friend', { name, action })) { say(action === 'add' ? 'Request sent.' : 'Done.'); show(); } }
+async function phoneAlerts(key) {
+  try {
+    if (await Notification.requestPermission() !== 'granted') return say('Permission was not given.');
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    if (await api('subscribe', { sub })) say('Notifications are on for this device.');
+  } catch { say('This browser cannot do that. On iPhone, add the site to your home screen first.'); }
+}
+async function logout() {
+  const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();
+  if (sub) { await api('unsubscribe', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+  localStorage.removeItem('token'); location.reload();
+}
+async function show() {
+  const d = token && await api('me'), out = $('out'); out.replaceChildren();
+  if (!d) {
+    el('p', 'Login is optional. You can still chat as a guest.', out);
+    const name = input('Username', 'text'), pass = input('Password (8 or more)', 'password');
+    for (const [label, url] of [['Log in', 'login'], ['Create account', 'signup']])
+      btn(label, out, async () => { const r = await api(url, { name: name.value, pass: pass.value, cid }); if (r) { localStorage.setItem('token', r.token); location.reload(); } });
+    return;
+  }
+  el('p', 'You are ' + d.name, out);
+  btn('Turn on phone notifications', out, () => phoneAlerts(d.key)); btn('Log out', out, logout);
+  const name = input('Friend’s username', 'text'); btn('Add friend', out, () => friend(name.value, 'add'));
+  for (const n of d.requests) { const c = el('div', n + ' wants to be your friend ', out); c.className = 'card'; btn('Accept', c, () => friend(n, 'accept')); btn('Decline', c, () => friend(n, 'remove')); }
+  for (const f of d.friends) {
+    const c = el('div', (f.online ? '🟢 ' : '⚪ ') + f.name + ' ', out); c.className = 'card';
+    btn('Notify', c, async () => { if (await api('notify', { name: f.name })) say('Notification sent.'); });
+    btn('Remove', c, () => friend(f.name, 'remove')); btn('Block', c, () => friend(f.name, 'block'));
+  }
+}
+if (token) { const s = io({ auth: { cid, token } }); s.on('notify', showNotify); setInterval(() => { if (!document.activeElement?.matches('input')) show(); }, 30000); }
+show();
+</script></body></html>

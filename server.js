@@ -22,7 +22,9 @@ const ipOf = (h, fallback) => {
   const list = String(h['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
   return (HOPS && list[list.length - HOPS]) || fallback || '';
 };
-const isBanned = (ip, cid) => data.bans.some(b => b.until > Date.now() && (b.ip === ip || b.cid === cid));
+// account bans block the IP for 24 hours at most, so people sharing it are not stuck
+const isBanned = (ip, cid, user) => data.bans.some(b => b.until > Date.now() &&
+  (b.cid === cid || (user && b.user === user) || (b.ip === ip && (!b.user || Date.now() < b.ipUntil))));
 const BAD = ['fuck', 'bitch', 'porn', 'sex', 'chudi', 'magi', 'khanki', 'bokachoda']; // edit this list
 const words = () => data.words || BAD;
 const censor = t => {
@@ -67,31 +69,34 @@ function match(s) {
 }
 function kick() {
   for (const s of io.of('/').sockets.values())
-    if (isBanned(s.data.ip, s.data.cid)) { s.emit('banned'); leave(s); s.disconnect(true); }
+    if (isBanned(s.data.ip, s.data.cid, s.data.user)) { s.emit('banned'); leave(s); s.disconnect(true); }
 }
 function report(by, target, reason) {
   if (!target || target === by) return;
   data.reports.unshift({ id: crypto.randomUUID(), at: Date.now(), reason: String(reason).slice(0, 200),
-    ip: target.data.ip, cid: target.data.cid, messages: [...target.data.recent] });
+    ip: target.data.ip, cid: target.data.cid, user: target.data.user, messages: [...target.data.recent] });
   data.reports = data.reports.slice(0, 200);
   const set = votes.get(target.data.ip) || new Set();
   votes.set(target.data.ip, set.add(by.data.ip));
   if (set.size >= 3) { // 3 different people: warning, then 1 hour, then 1 day
     data.strikes = data.strikes || {};
-    const key = target.data.cid, n = data.strikes[key] = (data.strikes[key] || 0) + 1;
+    const key = target.data.user || target.data.cid, n = data.strikes[key] = (data.strikes[key] || 0) + 1;
     votes.delete(target.data.ip);
     if (n === 1) target.emit('warn');
-    else { data.bans.push({ id: crypto.randomUUID(), ip: target.data.ip, cid: key, until: Date.now() + (n === 2 ? 3600e3 : 86400e3) }); kick(); }
+    else { data.bans.push({ id: crypto.randomUUID(), ip: target.data.ip, cid: target.data.cid, user: target.data.user, ipUntil: Date.now() + 86400e3, until: Date.now() + (n === 2 ? 3600e3 : 86400e3) }); kick(); }
   }
   save();
 }
 
+const verify = require('./accounts')({ app, io, get: () => data, save, ipOf, isBanned, censor });
+
 io.use((s, next) => {
   const ip = ipOf(s.handshake.headers, s.handshake.address), cid = String(s.handshake.auth.cid || '').slice(0, 64);
   if (cid.length < 8) return next(new Error('no'));
-  if (isBanned(ip, cid)) return next(new Error('banned'));
+  const user = verify(s.handshake.auth.token);
+  if (isBanned(ip, cid, user)) return next(new Error('banned'));
   if ([...io.of('/').sockets.values()].filter(x => x.data.ip === ip).length >= 8) return next(new Error('busy'));
-  Object.assign(s.data, { ip, cid, recent: [], times: [] });
+  Object.assign(s.data, { ip, cid, user, recent: [], times: [] });
   next();
 });
 
@@ -117,7 +122,7 @@ io.on('connection', s => {
     if (!t || t.length > 400 || s.data.times.length >= (s.data.room ? 5 : 10) || blockedText(t) || blockedText(q)) return ack(false);
     if (!s.data.partner && !s.data.room) return ack(false);
     s.data.times.push(now);
-    if (censor(t) !== t.normalize('NFC')) { data.flagged = [{ id: crypto.randomUUID(), at: now, ip: s.data.ip, cid: s.data.cid, text: t }, ...(data.flagged || [])].slice(0, 200); save(); }
+    if (censor(t) !== t.normalize('NFC')) { data.flagged = [{ id: crypto.randomUUID(), at: now, ip: s.data.ip, cid: s.data.cid, user: s.data.user, text: t }, ...(data.flagged || [])].slice(0, 200); save(); }
     s.data.recent = [...s.data.recent, q ? `(reply to “${q}”) ${t}` : t].slice(-10);
     if (s.data.partner) s.data.partner.emit('msg', { text: censor(t), quote: censor(q) });
     else s.to(s.data.room).emit('msg', { text: censor(t), quote: censor(q), nick: s.data.nick, from: s.id });
@@ -167,7 +172,7 @@ app.get('/api/admin', admin, (req, res) => res.json({ stats: data.stats, flagged
 app.post('/api/ban', admin, (req, res) => {
   const r = [...data.reports, ...(data.flagged || [])].find(x => x.id === req.body.id), hours = Number(req.body.hours);
   if (!r || !(hours > 0)) return res.sendStatus(400);
-  data.bans.push({ id: crypto.randomUUID(), ip: r.ip, cid: r.cid, until: Date.now() + hours * 3600e3 });
+  data.bans.push({ id: crypto.randomUUID(), ip: r.ip, cid: r.cid, user: r.user, ipUntil: Date.now() + 86400e3, until: Date.now() + hours * 3600e3 });
   save(); kick(); res.json({});
 });
 app.post('/api/delete-report', admin, (req, res) => { data.reports = data.reports.filter(r => r.id !== req.body.id); save(); res.json({}); });
