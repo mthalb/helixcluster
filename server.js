@@ -12,15 +12,16 @@ async function load() {
   db = client.db('chirkut').collection('state');
   data = (await db.findOne({ _id: 'main' })) || data;
 }
-const save = () => db && db.replaceOne({ _id: 'main' }, { _id: 'main', bans: data.bans, reports: data.reports }, { upsert: true }).catch(console.error);
+const save = () => db && db.replaceOne({ _id: 'main' }, { _id: 'main', bans: data.bans, reports: data.reports, seenIp: data.seenIp || [] }, { upsert: true }).catch(console.error);
 
 const ipOf = (h, fallback) => (h['x-forwarded-for'] || fallback || '').split(',')[0].trim();
 const isBanned = (ip, cid) => data.bans.some(b => b.until > Date.now() && (b.ip === ip || b.cid === cid));
 const BAD = ['fuck', 'bitch', 'porn', 'sex', 'chudi', 'magi', 'khanki', 'bokachoda']; // edit this list
+const badRe = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(${BAD.join('|')})(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
+const censor = t => t.normalize('NFC').replace(badRe, '****');
 const blockedText = t =>
   /(https?:|www\.|\.(com|net|org|online|xyz|bd|me|io)\b)/i.test(t) ||
-  /\d([\s\-.]*\d){6,}/.test(t.replace(/[০-৯]/g, d => d.charCodeAt(0) - 2534)) ||
-  new RegExp(`\\b(${BAD.join('|')})\\b`, 'i').test(t);
+  /\d([\s\-.]*\d){6,}/.test(t.replace(/[০-৯]/g, d => d.charCodeAt(0) - 2534));
 
 const waiting = new Set(), blocks = new Set(), votes = new Map(), rooms = new Map();
 const online = () => io.emit('online', io.of('/').sockets.size);
@@ -74,6 +75,9 @@ io.use((s, next) => {
 });
 
 io.on('connection', s => {
+  const who = crypto.createHash('sha256').update(s.data.ip).digest('base64').slice(0, 12);
+  data.seenIp = data.seenIp || [];
+  if (!data.seenIp.includes(who)) { data.seenIp.push(who); save(); }
   online();
   s.on('find', () => { leave(s); match(s); });
   s.on('group', () => {
@@ -93,9 +97,9 @@ io.on('connection', s => {
     if (!s.data.partner && !s.data.room) return ack(false);
     s.data.times.push(now);
     s.data.recent = [...s.data.recent, t].slice(-10);
-    if (s.data.partner) s.data.partner.emit('msg', { text: t });
-    else s.to(s.data.room).emit('msg', { text: t, nick: s.data.nick, from: s.id });
-    ack(true);
+    if (s.data.partner) s.data.partner.emit('msg', { text: censor(t) });
+    else s.to(s.data.room).emit('msg', { text: censor(t), nick: s.data.nick, from: s.id });
+    ack(true, censor(t));
   });
   s.on('report', (reason, id) => {
     if (s.data.room) {
@@ -126,7 +130,7 @@ function admin(req, res, next) {
   if (fails >= 10 || !pass || !crypto.timingSafeEqual(hash(req.get('x-pass')), hash(pass))) { fails++; return res.sendStatus(401); }
   next();
 }
-app.get('/api/admin', admin, (req, res) => res.json({ reports: data.reports, bans: data.bans.filter(b => b.until > Date.now()) }));
+app.get('/api/admin', admin, (req, res) => res.json({ visitors: (data.seenIp || []).length, reports: data.reports, bans: data.bans.filter(b => b.until > Date.now()) }));
 app.post('/api/ban', admin, (req, res) => {
   const r = data.reports.find(x => x.id === req.body.id), hours = Number(req.body.hours);
   if (!r || !(hours > 0)) return res.sendStatus(400);
